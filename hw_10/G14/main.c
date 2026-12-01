@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -22,9 +23,15 @@ Output in output.txt
 Hello, Vasiliy Pupkin!
 */
 
-#define MAX_INPUT_STRING_LENGTH   1000U
-#define INPUT_STRING_BUFFER_SIZE  (MAX_INPUT_STRING_LENGTH + 2U)
-#define MAX_OUTPUT_STRING_LENGTH  (MAX_INPUT_STRING_LENGTH)
+#define MAX_INPUT_STRING_LENGTH  100U
+#define INPUT_STRING_BUFFER_SIZE (MAX_INPUT_STRING_LENGTH + 2U)
+
+#define MAX_ANTHROPONYM_WORD_LENGTH (MAX_INPUT_STRING_LENGTH - 2U - 2U)
+#define PREFIX_GREETING_STRING      "Hello, "
+#define GREETING_STRING_LENGTH      (sizeof PREFIX_GREETING_STRING - 1U)
+
+#define MAX_OUTPUT_STRING_LENGTH                                                                   \
+    (GREETING_STRING_LENGTH + (size_t)MAX_ANTHROPONYM_WORD_LENGTH * 2U + 1U)
 #define OUTPUT_STRING_BUFFER_SIZE (MAX_OUTPUT_STRING_LENGTH + 1U)
 
 #define OPN_ERR_MSG "File opening failed"
@@ -35,22 +42,15 @@ Hello, Vasiliy Pupkin!
 // #define MEM_ALLOC_ERR_MSG "Memory allocating failed"
 #define PROC_ERR_MSG "Processing error"
 
-typedef struct replace_char_pair
-{
-    char from;
-    char to;
-} replace_char_pair_t;
-
 bool open_file(FILE **fp, const char *mode, const char *fname);
 bool close_file(FILE **fp);
 bool read_line_from_file(FILE *fp, char *string_buffer, size_t string_buffer_size,
                          size_t max_string_length);
 bool write_string_to_file(FILE *fp, const char *string);
-bool replace_chars_in_string(const char *src_string, char *dest_string_buffer,
-                             size_t                     dest_string_buffer_size,
-                             const replace_char_pair_t *replace_pairs, size_t replace_pairs_count,
-                             size_t *replacements_count);
-int  main(int argc, char *argv[])
+bool create_greeting_string(const char *full_name_string, const char *prefix_greeting_string,
+                            const char *suffix_greeting_string, char *greeting_string);
+
+int main(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
@@ -188,6 +188,69 @@ bool write_string_to_file(FILE *fp, const char *string)
     }
 
     if (fputs(string, fp) == EOF)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool create_greeting_string(const char *full_name_string, const char *prefix_greeting_string,
+                            const char *suffix_greeting_string, char *greeting_string)
+{
+    if (full_name_string == NULL || greeting_string == NULL)
+    {
+        return false;
+    }
+
+    if (prefix_greeting_string == NULL)
+    {
+        prefix_greeting_string = "";
+    }
+
+    if (suffix_greeting_string == NULL)
+    {
+        suffix_greeting_string = "";
+    }
+
+    size_t      full_name_string_length = strlen(full_name_string);
+    const char *forename                = NULL;
+    size_t      forename_length         = 0;
+    const char *surname                 = NULL;
+    size_t      surname_length          = 0;
+
+    size_t i = 0;
+
+    while (i < full_name_string_length && !isalpha((unsigned char)full_name_string[i]))
+    {
+        ++i;
+    }
+
+    if (i >= full_name_string_length)
+    {
+        return false;
+    }
+
+    surname = full_name_string + i;
+
+    while (i < full_name_string && isalpha((unsigned char)full_name_string[i]))
+    {
+        ++i;
+    }
+
+    if (i >= full_name_string_length)
+    {
+        return false;
+    }
+
+    forename_length = i - 1;
+
+    while (i < full_name_string_length && !isalpha((unsigned char)full_name_string[i]))
+    {
+        ++i;
+    }
+
+    if (i >= full_name_string_length)
     {
         return false;
     }
