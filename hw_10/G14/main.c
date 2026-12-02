@@ -55,12 +55,10 @@ int main(int argc, char *argv[])
     (void)argc;
     (void)argv;
 
-    const char *input_fname = "C:\\Data\\Projects\\C\\c_language_basics\\hw_10\\G14\\input.txt";
-    // const char *input_fname = "input.txt";
+    const char *input_fname  = "input.txt";
     const char *input_mode   = "r";
-    const char *output_fname = "C:\\Data\\Projects\\C\\c_language_basics\\hw_10\\G14\\output.txt";
-    // const char *output_fname = "output.txt";
-    const char *output_mode = "w";
+    const char *output_fname = "output.txt";
+    const char *output_mode  = "w";
 
     int result = EXIT_FAILURE;
 
