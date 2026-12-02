@@ -1,8 +1,6 @@
-#include <ctype.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,12 +24,13 @@ Hello, Vasiliy Pupkin!
 #define MAX_INPUT_STRING_LENGTH  100U
 #define INPUT_STRING_BUFFER_SIZE (MAX_INPUT_STRING_LENGTH + 2U)
 
-#define MAX_ANTHROPONYM_WORD_LENGTH (MAX_INPUT_STRING_LENGTH - 2U - 2U)
-#define PREFIX_GREETING_STRING      "Hello, "
-#define GREETING_STRING_LENGTH      (sizeof PREFIX_GREETING_STRING - 1U)
+#define PREFIX_GREETING_STRING "Hello, "
+#define SUFFIX_GREETING_STRING "!"
+#define PREFIX_AND_SUFFIX_STRING_LENGTH                                                            \
+    (sizeof PREFIX_GREETING_STRING - 1U + sizeof SUFFIX_GREETING_STRING - 1U)
 
-#define MAX_OUTPUT_STRING_LENGTH                                                                   \
-    (GREETING_STRING_LENGTH + (size_t)MAX_ANTHROPONYM_WORD_LENGTH * 2U + 1U)
+#define MAX_OUTPUT_NAMES_LENGTH   (MAX_INPUT_STRING_LENGTH - 2U - 1U)
+#define MAX_OUTPUT_STRING_LENGTH  (PREFIX_AND_SUFFIX_STRING_LENGTH + MAX_OUTPUT_NAMES_LENGTH + 1U)
 #define OUTPUT_STRING_BUFFER_SIZE (MAX_OUTPUT_STRING_LENGTH + 1U)
 
 #define OPN_ERR_MSG "File opening failed"
@@ -47,18 +46,21 @@ bool close_file(FILE **fp);
 bool read_line_from_file(FILE *fp, char *string_buffer, size_t string_buffer_size,
                          size_t max_string_length);
 bool write_string_to_file(FILE *fp, const char *string);
-bool create_greeting_string(const char *full_name_string, const char *prefix_greeting_string,
-                            const char *suffix_greeting_string, char *greeting_string);
+bool create_greeting_string(char *full_name_string, const char *prefix_greeting_string,
+                            const char *suffix_greeting_string, char *greeting_string,
+                            size_t greeting_string_buffer_size);
 
 int main(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
 
-    const char *input_fname  = "input.txt";
+    const char *input_fname = "C:\\Data\\Projects\\C\\c_language_basics\\hw_10\\G14\\input.txt";
+    // const char *input_fname = "input.txt";
     const char *input_mode   = "r";
-    const char *output_fname = "output.txt";
-    const char *output_mode  = "w";
+    const char *output_fname = "C:\\Data\\Projects\\C\\c_language_basics\\hw_10\\G14\\output.txt";
+    // const char *output_fname = "output.txt";
+    const char *output_mode = "w";
 
     int result = EXIT_FAILURE;
 
@@ -82,6 +84,12 @@ int main(int argc, char *argv[])
     }
 
     // PROCESSING
+    if (!create_greeting_string(input_string_buffer, PREFIX_GREETING_STRING, SUFFIX_GREETING_STRING,
+                                output_string_buffer, sizeof output_string_buffer))
+    {
+        (void)fputs(PROC_ERR_MSG "\n", stderr);
+        goto cleanup;
+    }
 
     if (!open_file(&output_fp, output_mode, output_fname))
     {
@@ -195,10 +203,11 @@ bool write_string_to_file(FILE *fp, const char *string)
     return true;
 }
 
-bool create_greeting_string(const char *full_name_string, const char *prefix_greeting_string,
-                            const char *suffix_greeting_string, char *greeting_string)
+bool create_greeting_string(char *full_name_string, const char *prefix_greeting_string,
+                            const char *suffix_greeting_string, char *greeting_string,
+                            size_t greeting_string_buffer_size)
 {
-    if (full_name_string == NULL || greeting_string == NULL)
+    if (full_name_string == NULL || greeting_string == NULL || greeting_string_buffer_size == 0)
     {
         return false;
     }
@@ -213,44 +222,22 @@ bool create_greeting_string(const char *full_name_string, const char *prefix_gre
         suffix_greeting_string = "";
     }
 
-    size_t      full_name_string_length = strlen(full_name_string);
-    const char *forename                = NULL;
-    size_t      forename_length         = 0;
-    const char *surname                 = NULL;
-    size_t      surname_length          = 0;
+    const char *delimiters = " ";
 
-    size_t i = 0;
+    char *surname    = strtok(full_name_string, delimiters);
+    char *forename   = strtok(NULL, delimiters);
+    char *patronymic = strtok(NULL, delimiters);
+    char *extra_word = strtok(NULL, delimiters);
 
-    while (i < full_name_string_length && !isalpha((unsigned char)full_name_string[i]))
-    {
-        ++i;
-    }
-
-    if (i >= full_name_string_length)
+    if (surname == NULL || forename == NULL || patronymic == NULL || extra_word != NULL)
     {
         return false;
     }
 
-    surname = full_name_string + i;
+    int written = snprintf(greeting_string, greeting_string_buffer_size, "%s%s %s%s",
+                           prefix_greeting_string, forename, surname, suffix_greeting_string);
 
-    while (i < full_name_string && isalpha((unsigned char)full_name_string[i]))
-    {
-        ++i;
-    }
-
-    if (i >= full_name_string_length)
-    {
-        return false;
-    }
-
-    forename_length = i - 1;
-
-    while (i < full_name_string_length && !isalpha((unsigned char)full_name_string[i]))
-    {
-        ++i;
-    }
-
-    if (i >= full_name_string_length)
+    if (written < 0 || (size_t)written >= greeting_string_buffer_size)
     {
         return false;
     }
