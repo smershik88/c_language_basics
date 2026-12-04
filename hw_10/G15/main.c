@@ -154,6 +154,17 @@ bool read_line_from_file(FILE *fp, char *string_buffer, size_t string_buffer_siz
 
     if (fgets(string_buffer, (int)string_buffer_size, fp) == NULL)
     {
+        if (ferror(fp))
+        {
+            return false;
+        }
+
+        if (feof(fp))
+        {
+            string_buffer[0] = '\0';
+            return true;
+        }
+
         return false;
     }
 
