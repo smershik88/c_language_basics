@@ -1,6 +1,7 @@
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,13 +45,10 @@ int main(int argc, char *argv[])
     (void)argc;
     (void)argv;
 
-    const char *input_fname = "input.txt";
-    // const char *input_fname  = "C:\\Data\\Projects\\C\\c_language_basics\\hw_10\\G15\\input.txt";
+    const char *input_fname  = "input.txt";
     const char *input_mode   = "r";
     const char *output_fname = "output.txt";
-    // const char *output_fname =
-    // "C:\\Data\\Projects\\C\\c_language_basics\\hw_10\\G15\\output.txt";
-    const char *output_mode = "w";
+    const char *output_mode  = "w";
 
     int result = EXIT_FAILURE;
 
@@ -59,7 +57,6 @@ int main(int argc, char *argv[])
 
     char  input_string_buffer[INPUT_STRING_BUFFER_SIZE] = {0};
     char *output_string_buffer                          = NULL;
-    // char output_string_buffer[OUTPUT_STRING_BUFFER_SIZE] = {0};
 
     if (!open_file(&input_fp, input_mode, input_fname))
     {
@@ -210,6 +207,7 @@ char *string_replace(const char *string, const char *old_substring, const char *
     // Кол-во вхождений искомой подстроки
     size_t      old_substring_count = 0;
     const char *old_substring_ptr   = string;
+
     while ((old_substring_ptr = strstr(old_substring_ptr, old_substring)) != NULL)
     {
         ++old_substring_count;
@@ -217,12 +215,29 @@ char *string_replace(const char *string, const char *old_substring, const char *
     }
 
     // Память под итоговую строку
-    size_t length_diff          = old_substring_length < new_substring_length
-                                      ? new_substring_length - old_substring_length
-                                      : old_substring_length - new_substring_length;
-    size_t string_length        = strlen(string);
-    size_t result_string_length = string_length + old_substring_count * length_diff;
+    size_t string_length = strlen(string);
+
+    if (old_substring_count > string_length / old_substring_length)
+    {
+        return NULL;
+    }
+
+    size_t unchanged_length = string_length - old_substring_count * old_substring_length;
+
+    if (unchanged_length == SIZE_MAX)
+    {
+        return NULL;
+    }
+
+    if (new_substring_length != 0 &&
+        old_substring_count > (SIZE_MAX - unchanged_length - 1U) / new_substring_length)
+    {
+        return NULL;
+    }
+
+    size_t result_string_length = unchanged_length + old_substring_count * new_substring_length;
     char  *result_string_buffer = malloc(result_string_length + 1U);
+
     if (result_string_buffer == NULL)
     {
         return NULL;
@@ -231,7 +246,7 @@ char *string_replace(const char *string, const char *old_substring, const char *
     // Новая строка по частям
     char       *dest_string = result_string_buffer;
     const char *src_string  = string;
-    while (old_substring_count--)
+    for (size_t i = 0; i < old_substring_count; ++i)
     {
         const char *found_string  = strstr(src_string, old_substring);
         size_t      prefix_length = (size_t)(found_string - src_string);
